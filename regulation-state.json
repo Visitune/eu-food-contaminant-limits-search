@@ -1,5 +1,5 @@
 {
-  "lastChecked": "2026-12-21",
+  "lastChecked": "2026-12-27",
   "baseRegulation": {
     "celex": "32023R0915",
     "date": "2023-04-25",
@@ -47,8 +47,104 @@
       "date": "2025-09-17",
       "subject": "Arsenic inorganique — niveaux maximaux pour les poissons et fruits de mer",
       "applicableFrom": "2025-10-08"
+    },
+    {
+      "celex": "32023R1510",
+      "date": "2023-07-20",
+      "subject": "COMMISSION REGULATION (EU) 2023/… amending Regulation (EU) 2023/915 as regards maximum levels of cadmium in tiger nuts and certain cultivated fungi",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(01)",
+      "date": "2023-07-20",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(02)",
+      "date": "2023-09-07",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(03)",
+      "date": "2023-12-13",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(04)",
+      "date": "2024-02-20",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32024R1002",
+      "date": "2024-04-04",
+      "subject": "COMMISSION REGULATION (EU) 2024/1002 amending Regulation (EU) 2023/915 as regards the maximum levels of perchlorate in beans (Phaseolus vulgaris) with pods",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(05)",
+      "date": "2024-05-22",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32024R1683",
+      "date": "2024-06-17",
+      "subject": "COMMISSION REGULATION (EU) …/… correcting the Latvian language version of Regulation (EU) 2023/915 on maximum levels for certain contaminants in food",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(06)",
+      "date": "2025-05-27",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32024R1987R(01)",
+      "date": "2025-09-22",
+      "subject": "RECTIFICATIF au règlement (UE) 2024/1987 de la Commission du 30 juillet 2024 modifiant le règlement (UE) 2023/915 en ce qui concerne les teneurs maximales en nickel de certaines denrées alimentaires («Journal officiel de l’Union européenne» L, 2024/1987, 31 juillet 2024)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32024R1987R(02)",
+      "date": "2026-02-04",
+      "subject": "Corrigendum to Commission Regulation (EU) 2024/1987 of 30 July 2024 amending Regulation (EU) 2023/915 as regards maximum levels of nickel in certain foodstuffs (OJ L, 2024/1987, 31.7.2024)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32024R1756R(01)",
+      "date": "2026-02-06",
+      "subject": "Corrigendum to Commission Regulation (EU) 2024/1756 of 25 June 2024 amending and correcting Regulation (EU) 2023/915 on maximum levels for certain contaminants in food (OJ L, 2024/1756, 26.6.2024)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(07)",
+      "date": "2026-02-06",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32025R1891R(01)",
+      "date": "2026-02-19",
+      "subject": "Corrigendum to Commission Regulation (EU) 2025/1891 of 17 September 2025 amending Regulation (EU) 2023/915 as regards maximum levels of inorganic arsenic in fish and other seafood (OJ L, 2025/1891, 18.9.2025)",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32026R1825",
+      "date": "2026-07-29",
+      "subject": "COMMISSION REGULATION (EU) …/… amending Regulation (EU) 2023/915 as regards maximum levels of 3‐monochloropropanediol (3-MCPD), 3-MCPD fatty acid esters and glycidyl fatty acid esters in certain foods",
+      "applicableFrom": ""
+    },
+    {
+      "celex": "32023R0915R(08)",
+      "date": "2026-09-07",
+      "subject": "Corrigendum to Commission Regulation (EU) 2023/915 of 25 April 2023 on maximum levels for certain contaminants in food and repealing Regulation (EC) No 1881/2006 (OJ L 119, 5.5.2023)",
+      "applicableFrom": ""
     }
   ],
-  "latestConsolidationDate": "2025-10-08",
-  "latestConsolidationCelex": "02023R0915-20251008"
+  "latestConsolidationDate": "2026-08-19",
+  "latestConsolidationCelex": "02023R0915-20260819"
 }

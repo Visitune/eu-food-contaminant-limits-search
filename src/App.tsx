@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, RefreshCw, Loader2, Globe, Info, AlertTriangle, ChevronDown, Download, HelpCircle, X, FileSpreadsheet, FileText, CheckCircle, Circle, Filter } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import * as XLSX from 'xlsx';
 import { fetchContaminantLimits, getCategories, getRegulationInfo, ContaminantLimit, Category } from './services/contaminantService';
-import { checkRegulationUpdates, getLatestRegulationUrl } from './services/eurlexService';
 
 type Lang = 'fr' | 'en';
 type SearchMode = 'contains' | 'exact';
@@ -37,27 +37,21 @@ const exportToCSV = (data: ContaminantLimit[], lang: Lang) => {
   link.click();
 };
 
-const exportToExcel = async (data: ContaminantLimit[], lang: Lang) => {
+const exportToExcel = (_data: ContaminantLimit[], _lang: Lang) => {
   const headers = ['Code', 'Catégorie', 'Sous-catégorie', 'Produit', 'Limite', 'Notes'];
-  const rows = data.map(item => [
+  const rows = _data.map((item) => [
     item.code,
     item.category.fr,
     item.contaminant.fr,
     item.product,
     item.limit,
-    item.notes
+    item.notes,
   ]);
-  
-  const xlsxContent = [
-    headers.join('\t'),
-    ...rows.map(row => row.join('\t'))
-  ].join('\n');
-  
-  const blob = new Blob([xlsxContent], { type: 'application/vnd.ms-excel' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `contaminants_${new Date().toISOString().split('T')[0]}.xls`;
-  link.click();
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Limites');
+  XLSX.writeFile(wb, `contaminants_${new Date().toISOString().split('T')[0]}.xlsx`);
 };
 
 export default function App() {
@@ -69,27 +63,32 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(false);
   const [regulationInfo, setRegulationInfo] = useState<any>(null);
-  const [hasUpdate, setHasUpdate] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [showHelp, setShowHelp] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const helpCloseRef = useRef<HTMLButtonElement>(null);
 
   const loadData = async () => {
     setLoading(true);
-    const [data, cats, regInfo, updateInfo] = await Promise.all([
-      fetchContaminantLimits(),
-      getCategories(),
-      Promise.resolve(getRegulationInfo()),
-      checkRegulationUpdates().catch(() => ({ hasUpdate: false, sourceUrl: '' })),
-    ]);
-    setResults(data);
-    setCategories(cats);
-    setRegulationInfo(regInfo);
-    setHasUpdate(updateInfo.hasUpdate);
-    setLoading(false);
+    setError(null);
+    try {
+      const [data, cats, regInfo] = await Promise.all([
+        fetchContaminantLimits(),
+        getCategories(),
+        Promise.resolve(getRegulationInfo()),
+      ]);
+      setResults(data);
+      setCategories(cats);
+      setRegulationInfo(regInfo);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors du chargement des données.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { loadData(); }, []);
@@ -104,25 +103,35 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!showHelp) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowHelp(false);
+    };
+    const previousFocus = document.activeElement as HTMLElement | null;
+    document.addEventListener('keydown', onKeyDown);
+    helpCloseRef.current?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus?.();
+    };
+  }, [showHelp]);
+
   const filteredResults = useMemo(() => {
     return results.filter(item => {
       const q = searchTerm.toLowerCase().trim();
       if (!q) return selectedCategory === 'all' || getCatId(item.code) === selectedCategory;
       let matchesSearch = false;
       if (searchMode === 'exact') {
-        const productLower = item.product.toLowerCase();
-        const contaminantFr = item.contaminant.fr.toLowerCase();
-        const contaminantEn = item.contaminant.en.toLowerCase();
-        const words = q.split(/\s+/);
-        matchesSearch = words.every(word => 
-          productLower === word || 
-          productLower.startsWith(word + ' ') || 
-          productLower.endsWith(' ' + word) ||
-          productLower.includes(' ' + word + ' ') ||
-          contaminantFr === word ||
-          contaminantEn === word ||
-          item.code.toLowerCase() === word
-        );
+        const words = q.split(/\s+/).filter(Boolean);
+        const haystack = [
+          item.product,
+          item.contaminant.fr,
+          item.contaminant.en,
+          item.category.fr,
+          item.code,
+        ].join(' ').toLowerCase();
+        matchesSearch = words.every((word) => haystack.includes(word));
       } else {
         matchesSearch = item.product.toLowerCase().includes(q) || item.contaminant.fr.toLowerCase().includes(q) || item.contaminant.en.toLowerCase().includes(q) || item.category.fr.toLowerCase().includes(q) || item.code.toLowerCase().includes(q);
       }
@@ -192,7 +201,7 @@ export default function App() {
 
   const t = {
     title: lang === 'fr' ? 'Limites de contaminants alimentaires — UE' : 'Food Contaminant Limits — EU',
-    subtitle: lang === 'fr' ? `Règlement (UE) 2023/915 · Version consolidée ${regulationInfo?.lastUpdated ?? '2025-10-08'}` : `Regulation (EU) 2023/915 · Consolidated ${regulationInfo?.lastUpdated ?? '2025-10-08'}`,
+    subtitle: lang === 'fr' ? `Règlement (UE) 2023/915 · Version consolidée ${regulationInfo?.lastUpdated ?? '2026-08-19'}` : `Regulation (EU) 2023/915 · Consolidated ${regulationInfo?.lastUpdated ?? '2026-08-19'}`,
     search: lang === 'fr' ? 'Rechercher par contaminant, produit, code...' : 'Search by contaminant, product, code...',
     refresh: lang === 'fr' ? 'Actualiser' : 'Refresh',
     all: lang === 'fr' ? 'Toutes catégories' : 'All categories',
@@ -220,7 +229,7 @@ export default function App() {
     helpLang: lang === 'fr' ? '🌐 Langue' : '🌐 Language',
     helpLangDesc: lang === 'fr' ? 'Basculez entre français et anglais.' : 'Switch between French and English.',
     helpUpdates: lang === 'fr' ? '🔄 Mises à jour' : '🔄 Updates',
-    helpUpdatesDesc: lang === 'fr' ? 'Les données sont vérifiées automatiquement chaque lundi via l\'API EUR-Lex. En cas de nouvel amendement, une Issue GitHub est créée et vous êtes alerté.' : 'Data is checked automatically every Monday via EUR-Lex API. If a new amendment is found, a GitHub Issue is created and you are alerted.',
+    helpUpdatesDesc: lang === 'fr' ? 'Les données sont vérifiées automatiquement chaque lundi via GitHub Actions (versions consolidées EUR-Lex). En cas de nouvel amendement, une Issue GitHub est créée et vous êtes alerté.' : 'Data is checked automatically every Monday via GitHub Actions (EUR-Lex consolidated versions). If a new amendment is found, a GitHub Issue is created and you are alerted.',
     close: lang === 'fr' ? 'Fermer' : 'Close',
     expandAll: lang === 'fr' ? 'Tout développer' : 'Expand all',
     collapseAll: lang === 'fr' ? 'Tout réduire' : 'Collapse all',
@@ -232,6 +241,8 @@ export default function App() {
     rowsSelected: lang === 'fr' ? 'ligne(s) sélectionnée(s)' : 'row(s) selected',
     exportSelected: lang === 'fr' ? 'Exporter sélection' : 'Export selection',
     filters: lang === 'fr' ? 'Filtres' : 'Filters',
+    verify: lang === 'fr' ? 'Vérifier sur GitHub' : 'Check updates on GitHub',
+    error: lang === 'fr' ? 'Impossible de charger les données.' : 'Failed to load data.',
   };
 
   return (
@@ -243,23 +254,17 @@ export default function App() {
             <p className="text-xs sm:text-sm text-blue-100 mt-1">{t.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {hasUpdate && (
-              <a href={getLatestRegulationUrl()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 bg-red-500 text-white px-3 py-1.5 rounded-lg hover:bg-red-600 text-xs font-medium">
-                <AlertTriangle size={14} />
-                <span className="hidden sm:inline">{t.newVersion}</span>
-              </a>
-            )}
-            <button type="button" onClick={() => setShowHelp(true)} className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 text-xs font-medium">
+            <a href="https://github.com/Visitune/eu-food-contaminant-limits-search/actions/workflows/check-regulation-updates.yml" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 text-xs font-medium" aria-label={t.verify} title={t.verify}>
+              <RefreshCw size={14} />
+              <span className="hidden sm:inline">{t.verify}</span>
+            </a>
+            <button type="button" onClick={() => setShowHelp(true)} className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 text-xs font-medium" aria-label={t.help}>
               <HelpCircle size={14} />
               <span className="hidden sm:inline">{t.help}</span>
             </button>
-            <button type="button" onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 text-xs font-medium">
+            <button type="button" onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')} className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 text-xs font-medium" aria-label={lang === 'fr' ? 'Changer la langue' : 'Change language'}>
               <Globe size={14} />
               {lang.toUpperCase()}
-            </button>
-            <button type="button" onClick={loadData} disabled={loading} className="flex items-center gap-1.5 bg-white/20 text-white px-3 py-1.5 rounded-lg hover:bg-white/30 disabled:opacity-50 text-xs font-medium">
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">{t.refresh}</span>
             </button>
           </div>
         </div>
@@ -278,20 +283,27 @@ export default function App() {
                   <span><strong className="text-gray-900">{results.length}</strong> {t.limits}</span>
                 </div>
                 <div className="mt-2 pt-2 border-t border-gray-100 text-xs text-gray-500">
-                  <p>🔄 <strong>{lang === 'fr' ? 'Mises à jour automatiques' : 'Automatic updates'}</strong> — {lang === 'fr' 
-                    ? 'Vérification chaque lundi via EUR-Lex. En cas de nouvel amendement, une alerte est créée.'
-                    : 'Check every Monday via EUR-Lex. If new amendment, an alert is created.'}</p>
-                  <p className="mt-1">📡 <strong>{lang === 'fr' ? 'Source' : 'Source'}</strong>: <a href="https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32023R0915" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">EUR-Lex</a> — {lang === 'fr' ? 'Base officielle du droit européen' : 'Official EU law database'}</p>
+                  <p>🔄 <strong>{lang === 'fr' ? 'Mises à jour automatiques' : 'Automatic updates'}</strong> — {lang === 'fr'
+                    ? 'Vérification chaque lundi via GitHub Actions (versions consolidées EUR-Lex). Les changements font l’objet d’une Issue GitHub.'
+                    : 'Checked every Monday via GitHub Actions (EUR-Lex consolidated versions). Changes are reported as a GitHub Issue.'}</p>
+                  <p className="mt-1">📡 <strong>{lang === 'fr' ? 'Source' : 'Source'}</strong>: <a href={regulationInfo.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Texte consolidé sur EUR-Lex</a></p>
                 </div>
               </div>
             </div>
+          </div>
+        )}
+        {error && (
+          <div role="alert" className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 sm:p-4 text-sm flex items-start gap-3">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+            <button type="button" onClick={loadData} className="ml-2 flex-shrink-0 text-sm underline underline-offset-4 hover:text-red-700">{lang === 'fr' ? 'Réessayer' : 'Retry'}</button>
           </div>
         )}
 
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3">
           <div className="relative">
             <Search size={18} className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={t.search} className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-3.5 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm sm:text-base" />
+            <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-3.5 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-sm sm:text-base" />
             {searchTerm && (
               <button type="button" onClick={() => setSearchTerm('')} className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 text-2xl leading-none" aria-label="Effacer">×</button>
             )}
@@ -299,9 +311,9 @@ export default function App() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${showFilters ? 'bg-blue-100 text-blue-700 border border-blue-300' : 'bg-gray-100 text-gray-700 border border-gray-300'}`}><Filter size={14} /><span>{t.filters}</span></button>
-              <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-                <button type="button" onClick={() => setSearchMode('contains')} className={`px-3 py-1.5 text-xs font-medium ${searchMode === 'contains' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>{t.containsSearch}</button>
-                <button type="button" onClick={() => setSearchMode('exact')} className={`px-3 py-1.5 text-xs font-medium ${searchMode === 'exact' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>{t.exactSearch}</button>
+              <div role="group" aria-label={lang === 'fr' ? 'Mode de recherche' : 'Search mode'} className="flex rounded-lg border border-gray-300 overflow-hidden">
+                <button type="button" onClick={() => setSearchMode('contains')} className={`px-3 py-1.5 text-xs font-medium ${searchMode === 'contains' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`} aria-pressed={searchMode === 'contains'}>{t.containsSearch}</button>
+                <button type="button" onClick={() => setSearchMode('exact')} className={`px-3 py-1.5 text-xs font-medium ${searchMode === 'exact' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`} aria-pressed={searchMode === 'exact'}>{t.exactSearch}</button>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -310,7 +322,7 @@ export default function App() {
                 const c = CATEGORY_COLORS[cat.id] ?? CATEGORY_COLORS['6'];
                 const active = selectedCategory === cat.id;
                 return (
-                  <button type="button" key={cat.id} onClick={() => setSelectedCategory(active ? 'all' : cat.id)} className={`px-3 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all ${active ? c.chipActive : c.chip}`}>{cat.id}. {lang === 'fr' ? cat.name : cat.nameEn}</button>
+                  <button type="button" key={cat.id} onClick={() => setSelectedCategory(active ? 'all' : cat.id)} className={`px-3 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all ${active ? c.chipActive : c.chip}`} aria-pressed={active}>{cat.id}. {lang === 'fr' ? cat.name : cat.nameEn}</button>
                 );
               })}
             </div>
@@ -329,8 +341,16 @@ export default function App() {
           )}
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {(searchTerm || selectedCategory !== 'all') && !loading && <p className="text-sm text-gray-500">{filteredResults.length} {t.results}{searchTerm && <span> pour <em className="text-gray-700">"{searchTerm}"</em></span>}</p>}
+          {(searchTerm || selectedCategory !== 'all') && !loading && (
+            <p aria-live="polite" className="text-sm text-gray-500">{filteredResults.length} {t.results}{searchTerm && <span> pour <em className="text-gray-700">"{searchTerm}"</em></span>}</p>
+          )}
           <div className="flex items-center gap-2">
+            {groupedResults.length > 0 && !loading && (
+              <>
+                <button type="button" onClick={expandAll} className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-4">{t.expandAll}</button>
+                <button type="button" onClick={collapseAll} className="text-xs text-blue-600 hover:text-blue-800 underline underline-offset-4">{t.collapseAll}</button>
+              </>
+            )}
             {selectedRows.size > 0 && <span className="text-xs text-gray-500">{selectedRows.size} {t.rowsSelected}</span>}
             <div className="relative" ref={dropdownRef}>
               <button type="button" onClick={() => setShowExport(!showExport)} disabled={filteredResults.length === 0} className="flex items-center gap-1.5 bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-xs sm:text-sm font-medium"><Download size={14} /><span className="hidden sm:inline">{selectedRows.size > 0 ? t.exportSelected : t.export}</span><ChevronDown size={14} className={`transition-transform ${showExport ? 'rotate-180' : ''}`} /></button>
@@ -348,10 +368,10 @@ export default function App() {
 
         {loading ? (
           <div className="flex justify-center items-center h-48 sm:h-64">
-            <Loader2 size={48} className="animate-spin text-blue-600" />
+            <Loader2 size={48} className="animate-spin text-blue-600" role="status" aria-label="Chargement" />
           </div>
         ) : groupedResults.length === 0 ? (
-          <div className="text-center py-16 sm:py-24 text-gray-400">
+          <div className="text-center py-16 sm:py-24 text-gray-400" role="status" aria-label="Aucun résultat">
             <Search size={48} className="mx-auto mb-4 opacity-25" />
             <p className="text-base sm:text-lg">{t.noResults}</p>
             <button type="button" onClick={() => { setSearchTerm(''); setSelectedCategory('all'); }} className="mt-4 text-blue-600 hover:text-blue-800 text-sm font-medium">
@@ -381,12 +401,26 @@ export default function App() {
                           {group.items.map(item => {
                             const isSelected = selectedRows.has(item.id);
                             return (
-                              <div key={item.id} className={`px-4 sm:px-5 py-3 sm:py-4 ${c.bg} ${isSelected ? 'bg-blue-50' : ''}`}>
+                              <div
+                                key={item.id}
+                                role="checkbox"
+                                aria-checked={isSelected}
+                                aria-label={`${item.product} — ${item.limit}`}
+                                tabIndex={0}
+                                onClick={() => toggleRowSelection(item.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === ' ' || e.key === 'Enter') {
+                                    e.preventDefault();
+                                    toggleRowSelection(item.id);
+                                  }
+                                }}
+                                className={`px-4 sm:px-5 py-3 sm:py-4 ${c.bg} ${isSelected ? 'bg-blue-50' : ''} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2`}
+                              >
                                 <div className="flex items-start gap-3">
-                                  <button type="button" onClick={(e) => { e.stopPropagation(); toggleRowSelection(item.id); }} className="shrink-0 mt-0.5">
+                                  <span aria-hidden="true" className="shrink-0 mt-0.5">
                                     {isSelected ? <CheckCircle size={20} className="text-blue-600" /> : <Circle size={20} className="text-gray-400 hover:text-blue-500" />}
-                                  </button>
-                                  <div className="flex-1 min-w-0" onClick={() => toggleRowSelection(item.id)}>
+                                  </span>
+                                  <div className="flex-1 min-w-0">
                                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
                                       <div className="flex-1 min-w-0">
                                         <p className="text-sm sm:text-base text-gray-800 leading-snug">{item.product}</p>
@@ -427,10 +461,10 @@ export default function App() {
       <AnimatePresence>
         {showHelp && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowHelp(false)}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-                <h2 className="text-lg font-bold text-gray-900">{t.helpTitle}</h2>
-                <button type="button" onClick={() => setShowHelp(false)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-500">
+                <h2 id="help-title" className="text-lg font-bold text-gray-900">{t.helpTitle}</h2>
+                <button ref={helpCloseRef} type="button" onClick={() => setShowHelp(false)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-500" aria-label={t.close}>
                   <X size={20} />
                 </button>
               </div>

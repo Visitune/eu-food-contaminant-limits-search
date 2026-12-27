@@ -8,67 +8,113 @@ on:
     - cron: '0 8 * * 1'
   workflow_dispatch:
 
+concurrency:
+  group: regulation-update-check
+  cancel-in-progress: false
+
 jobs:
   check-updates:
     name: Vérifier les amendements EUR-Lex
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
-      contents: write   # Pour commiter regulation-state.json mis à jour
-      issues: write     # Pour créer une Issue d'alerte
+      contents: write   # Pour commiter regulation-state.json
+      issues: write     # Pour créer/mettre à jour les Issues
 
     steps:
       - name: Checkout du dépôt
         uses: actions/checkout@v4
 
-      - name: Configuration Node.js 20
+      - name: Configuration Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Exécution du script de vérification
+        id: check
+        continue-on-error: true
         run: node scripts/check-regulation-update.js
 
-      - name: Créer une Issue GitHub si mise à jour détectée
-        run: |
-          # Lire le contenu généré par le script
-          if [ -f "update-found.json" ] && [ -s "update-found.json" ]; then
-            COUNT=$(node -e "const f=require('./update-found.json'); console.log(f.count)")
-
-            if [ "$COUNT" -gt "0" ]; then
-              ISSUE_TITLE=$(node -e "const f=require('./update-found.json'); console.log(f.title)")
-              ISSUE_BODY=$(node -e "const f=require('./update-found.json'); console.log(f.body)")
-              echo "🚨 $COUNT nouvel(s) amendement(s) détecté(s) — création de l'Issue..."
-              gh issue create \
-                --title "$ISSUE_TITLE" \
-                --body "$ISSUE_BODY" \
-                --label "réglementation,mise-à-jour" \
-                --assignee "@me" \
-                || gh issue create \
-                     --title "$ISSUE_TITLE" \
-                     --body "$ISSUE_BODY"
-              echo "✅ Issue créée."
-            else
-              echo "✅ Aucun amendement — pas d'Issue créée."
-            fi
-          else
-            echo "✅ Aucun fichier de mise à jour — pas d'Issue créée."
-          fi
+      - name: Créer une Issue si mise à jour ou échec
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
 
-      - name: Nettoyer le fichier de sortie temporaire
+          if [ -f update-found.json ] && [ -s update-found.json ]; then
+            COUNT=$(node -e "const f=require('./update-found.json'); console.log(f.count)")
+            ISSUE_TITLE=$(node -e "const f=require('./update-found.json'); console.log(f.title)")
+            ISSUE_BODY=$(node -e "const f=require('./update-found.json'); console.log(f.body)")
+
+            if [ "$COUNT" -gt "0" ]; then
+              KEYWORD="Mise à jour réglementaire"
+              LABELS="réglementation,mise-à-jour"
+              echo "🚨 $COUNT nouvel(s) actif(s) détecté(s)."
+            else
+              KEYWORD="Nouvelle version consolidée"
+              LABELS="réglementation"
+              echo "📄 Nouvelle version consolidée."
+            fi
+
+            EXISTING=$(gh issue list --state open --search "$KEYWORD in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+            if [ "$EXISTING" -gt "0" ]; then
+              echo "Issue existante : pas de doublon."
+            else
+              gh issue create \
+                --title "$ISSUE_TITLE" \
+                --body "$ISSUE_BODY" \
+                --label "$LABELS" \
+                --assignee "@me" || gh issue create \
+                                     --title "$ISSUE_TITLE" \
+                                     --body "$ISSUE_BODY" \
+                                     --label "$LABELS"
+              echo "✅ Issue créée."
+            fi
+          elif [ -f update-status.json ]; then
+            if ! node -e "process.exit(require('./update-status.json').ok ? 1 : 0)"; then
+              ISSUE_TITLE="⚠️ Échec de la vérification des mises à jour — Règlement (UE) 2023/915"
+              printf '## Vérification échouée\n\nLe script n\'a pas pu interroger EUR-Lex. Aucune mise à jour n\'est confirmée, mais aucune n\'est non plus détectée.\n\n```json\n%s\n```\n\nVérifier l\'accessibilité de l\'API SPARQL et relancer le workflow.\n' "$(cat update-status.json)" > /tmp/issue-body.md
+
+              EXISTING=$(gh issue list --state open --search "Échec de la vérification in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+              if [ "$EXISTING" -eq "0" ]; then
+                gh issue create \
+                  --title "$ISSUE_TITLE" \
+                  --body-file /tmp/issue-body.md \
+                  --label "réglementation,bug" \
+                  --assignee "@me" || gh issue create \
+                                       --title "$ISSUE_TITLE" \
+                                       --body-file /tmp/issue-body.md \
+                                       --label "réglementation,bug"
+                echo "✅ Issue d'échec créée."
+              else
+                echo "Issue d'échec existante : pas de doublon."
+              fi
+            fi
+          fi
+
+      - name: Nettoyer les fichiers temporaires
         if: always()
-        run: rm -f update-found.json
+        run: |
+          rm -f update-found.json update-status.json /tmp/issue-body.md
 
-      - name: Commiter l'état mis à jour (date de vérification)
+      - name: Commiter l'état mis à jour
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add regulation-state.json
-          # Ne commite que si regulation-state.json a changé
-          git diff --staged --quiet \
-            && echo "Aucun changement dans regulation-state.json" \
-            || git commit -m "chore: mise à jour automatique de l'état réglementaire [skip ci]"
-          git push
+          if git diff --staged --quiet; then
+            echo "Aucun changement dans regulation-state.json"
+          else
+            git commit -m "chore: mise à jour automatique de l'état réglementaire [skip ci]"
+            git push
+          fi
+
+      - name: Échouer si la vérification a échoué
+        if: steps.check.outcome == 'failure'
+        run: |
+          echo "::error::La vérification réglementaire a échoué. Une Issue d'alerte a été créée."
+          exit 1

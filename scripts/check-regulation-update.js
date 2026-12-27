@@ -1,13 +1,22 @@
 #!/usr/bin/env node
 /**
- * Vérifie les amendements au Règlement (UE) 2023/915 via l'API CELLAR (EUR-Lex).
- * Si de nouveaux amendements sont détectés, écrit un fichier update-found.json
- * que le workflow GitHub Actions utilisera pour créer une Issue.
+ * Vérifie les mises à jour du Règlement (UE) 2023/915 via l'API RDF SPARQL de EUR-Lex.
+ *
+ * Stratégie :
+ *   1. Récupérer la dernière version consolidée de 2023/915 (CELEX 02023R0915-AAAAJJJJ).
+ *   2. Récupérer les actes qui la composent (base + amendements + corrigeants + consolidés précédents).
+ *   3. Comparer avec regulation-state.json.
+ *   4. Si de nouveaux actes sont détectés, les ajouter à l'état et écrire update-found.json
+ *      (utilisé par le workflow GitHub Actions pour créer une Issue).
+ *
+ * En cas d'échec des requêtes, l'exit code est non nul et update-status.json est écrit :
+ * le workflow crée alors une Issue d'alerte au lieu de conclure à tort qu'aucune
+ * mise à jour n'existe.
  *
  * Usage : node scripts/check-regulation-update.js
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, rmSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -15,177 +24,279 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const STATE_FILE = join(ROOT, 'regulation-state.json');
 const OUTPUT_FILE = join(ROOT, 'update-found.json');
+const STATUS_FILE = join(ROOT, 'update-status.json');
 
-// ── API EUR-Lex CELLAR (SPARQL) ─────────────────────────────────────────────
+const BASE_CELEX = '32023R0915';
+const CONSOLIDATION_PREFIX = '02023R0915-';
 const SPARQL_ENDPOINT = 'https://publications.europa.eu/webapi/rdf/sparql';
+const REQUEST_TIMEOUT_MS = 30_000;
 
-// Requête : trouve tous les actes qui modifient 32023R0915 avec leur date et CELEX
-const SPARQL_QUERY = `
-PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
-SELECT DISTINCT ?celex ?date WHERE {
-  ?base cdm:resource_legal_id_celex "32023R0915" ;
-        cdm:act_amended_by ?amending .
-  ?amending cdm:resource_legal_id_celex ?celex ;
-            cdm:work_date_document ?date .
+const PREFIX_CDM = 'PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>\n';
+
+// ─── Requêtes SPARQL ────────────────────────────────────────────────────────
+
+const CONSOLIDATIONS_QUERY = `${PREFIX_CDM}
+SELECT ?consolCelex ?consolDate ?celex ?date ?title WHERE {
+  ?consol cdm:resource_legal_id_celex ?consolCelex ;
+          cdm:work_date_document ?consolDate ;
+          cdm:act_consolidated_consolidates_resource_legal ?part .
+  FILTER(CONTAINS(STR(?consolCelex), "${CONSOLIDATION_PREFIX}"))
+  ?part cdm:resource_legal_id_celex ?celex ;
+        cdm:work_date_document ?date .
+  OPTIONAL { ?part cdm:work_title ?title }
 }
-ORDER BY DESC(?date)
-`;
+ORDER BY DESC(?consolDate) ASC(?date)`;
 
-// ── Fallback : vérification via la page EUR-Lex (date de consolidation) ─────
-const EURLEX_CONSOLIDATION_URL =
-  'https://eur-lex.europa.eu/api/search?' +
-  new URLSearchParams({
-    type: 'CONSLEG',
-    FM_CODED: '32023R0915',
-    lang: 'fr',
-    orderBy: 'date_document:desc',
-    pageSize: '5',
-  }).toString();
+// ─── Helpers ────────────────────────────────────────────────────────────────
 
-// ────────────────────────────────────────────────────────────────────────────
-
-async function querySparql() {
-  const body = new URLSearchParams({ query: SPARQL_QUERY, format: 'application/sparql-results+json' });
+async function sparql(query) {
+  const body = new URLSearchParams({ query, format: 'application/sparql-results+json' });
   const res = await fetch(SPARQL_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' },
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/sparql-results+json',
+    },
     body: body.toString(),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`SPARQL HTTP ${res.status}`);
+
+  if (!res.ok) {
+    throw new Error(`SPARQL HTTP ${res.status} ${res.statusText}`.trim());
+  }
+
   const json = await res.json();
   return (json.results?.bindings ?? []).map((b) => ({
     celex: b.celex?.value ?? '',
     date: b.date?.value?.split('T')[0] ?? '',
+    title: b.title?.value ?? '',
+    consolCelex: b.consolCelex?.value ?? '',
+    consolDate: b.consolDate?.value?.split('T')[0] ?? '',
   }));
-}
-
-async function queryEurlexFallback() {
-  const res = await fetch(EURLEX_CONSOLIDATION_URL, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!res.ok) throw new Error(`EUR-Lex HTTP ${res.status}`);
-  const json = await res.json();
-  // Retourne la date du document le plus récent trouvé
-  const results = json.results?.result ?? [];
-  return results
-    .map((r) => ({
-      celex: r.reference?.CELEX ?? '',
-      date: r.content?.WORK_DATE_DOCUMENT ?? '',
-    }))
-    .filter((r) => r.celex && r.date);
 }
 
 function loadState() {
   if (!existsSync(STATE_FILE)) {
-    console.error(`❌ Fichier d'état introuvable : ${STATE_FILE}`);
-    process.exit(1);
+    throw new Error(`Fichier d'état introuvable : ${STATE_FILE}`);
   }
   return JSON.parse(readFileSync(STATE_FILE, 'utf-8'));
 }
 
 function saveState(state) {
-  writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n', 'utf-8');
+  writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`, 'utf-8');
 }
 
-function buildIssueBody(newAmendments, state) {
-  const rows = newAmendments
-    .map(
-      (a) =>
-        `| \`${a.celex}\` | ${a.date} | [Voir sur EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:${a.celex}) |`
-    )
-    .join('\n');
-
-  return `## Nouveaux amendements détectés au Règlement (UE) 2023/915
-
-${newAmendments.length} nouvel(s) amendement(s) publié(s) depuis la dernière vérification (**${state.lastChecked}**).
-
-| CELEX | Date | Lien |
-|-------|------|------|
-${rows}
-
-## Actions requises pour l'administrateur
-
-1. **Consulter** chaque amendement sur EUR-Lex (liens ci-dessus)
-2. **Identifier** les changements : nouveaux contaminants, nouvelles limites, modifications de valeurs
-3. **Mettre à jour** \`reglement_2023_915_data.json\` avec les nouvelles données
-4. **Mettre à jour** \`regulation-state.json\` : ajouter les nouveaux CELEX dans \`knownAmendments\` et mettre à jour \`latestConsolidationDate\`
-5. **Commiter et pousser** sur GitHub — l'application reflètera automatiquement les nouvelles données
-
-> 📋 Version consolidée actuelle : [\`${state.latestConsolidationCelex}\`](https://eur-lex.europa.eu/eli/reg/2023/915/${state.latestConsolidationDate}/eng)
-> 🔗 Texte consolidé complet : https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:${state.latestConsolidationCelex?.replace(/-/g, '')}
-
----
-*Vérification automatique via GitHub Actions — [workflow](.github/workflows/check-regulation-updates.yml)*`;
+function writeStatus(status) {
+  writeFileSync(STATUS_FILE, `${JSON.stringify(status, null, 2)}\n`, 'utf-8');
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────
+function isConsolidation(celex) {
+  return new RegExp(`^${CONSOLIDATION_PREFIX}\\d{8}$`).test(celex);
+}
+
+function writeUpdates({ amendments, consolidation }) {
+  const lines = amendments.map(
+    (a) =>
+      `| \`${a.celex}\` | ${a.date} | ${a.title || '—'} | [Voir sur EUR-Lex](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:${encodeURIComponent(a.celex)}) |`
+  );
+
+  const consolidationSection = consolidation
+    ? `## Version consolidée la plus récente
+
+- CELEX : \`${consolidation.celex}\`
+- Date : ${consolidation.date}
+- Lien : https://eur-lex.europa.eu/eli/reg/2023/915/${consolidation.date}/eng
+
+`
+    : '';
+
+  const title = amendments.length
+    ? `🚨 Mise à jour réglementaire — ${amendments.length} nouvel(x) actif(s) au Règlement (UE) 2023/915`
+    : '📄 Nouvelle version consolidée du Règlement (UE) 2023/915';
+
+  const bodyLines = [
+    '## Actions requises pour l\'administrateur',
+    '',
+    '1. **Consulter** chaque acte sur EUR-Lex (liens ci-dessus).',
+    '2. **Mettre à jour** `reglement_2023_915_data.json` : nouvelles limites, unités, dates d\'application et notes.',
+    '3. **Mettre à jour** `regulation-state.json` : les nouveaux CELEX y sont déjà ajoutés par le script ; vérifiez la cohérence avec `latestConsolidationCelex`.',
+    '4. **Reconstruire et déployer** l\'application pour que les nouvelles données soient servies.',
+    '5. Si un acte est un simple corrigé, vérifier qu\'aucune limite n\'a changé avant de reconstruire.',
+    '',
+    '> 📋 Version consolidée cible : [`' +
+      (consolidation?.celex ?? '—') +
+      '`](https://eur-lex.europa.eu/eli/reg/2023/915/' +
+      (consolidation?.date ?? 'AAAA-MM-JJ') +
+      '/eng)',
+    '>',
+    '> ⚠️ Ce workflow détecte les actes à partir des versions consolidées EUR-Lex. Un amendement non encore consolidé peut donc ne pas apparaître immédiatement : en cas de doute, consultez directement EUR-Lex.',
+    '',
+    '---',
+    '*Vérification automatique via GitHub Actions — [workflow](.github/workflows/check-regulation-updates.yml)*',
+  ];
+
+  const sections = [];
+
+  if (consolidation) {
+    sections.push(
+      '## Version consolidée la plus récente',
+      '',
+      `- CELEX : \`${consolidation.celex}\``,
+      `- Date : ${consolidation.date}`,
+      '- Lien : https://eur-lex.europa.eu/eli/reg/2023/915/' + consolidation.date + '/eng',
+      ''
+    );
+  }
+
+  if (amendments.length) {
+    sections.push(
+      '## Nouveaux actes détectés',
+      '',
+      `${amendments.length} nouvel(x) actif(s) intégré(s) à la version consolidée.`,
+      '',
+      '| CELEX | Date | Titre | Lien |',
+      '|-------|------|-------|------|',
+      ...lines,
+      ''
+    );
+  }
+
+  const body = [...sections, ...bodyLines].join('\n');
+
+  writeFileSync(
+    OUTPUT_FILE,
+    JSON.stringify({ title, body, count: amendments.length, consolidation }, null, 2),
+    'utf-8'
+  );
+}
+
+// ─── Principal ──────────────────────────────────────────────────────────────
+
 async function main() {
   console.log('🔍 Vérification des amendements au Règlement (UE) 2023/915...');
 
   const state = loadState();
-  const knownCelexSet = new Set(state.knownAmendments.map((a) => a.celex));
+  const knownCelex = new Set([
+    BASE_CELEX,
+    state.latestConsolidationCelex,
+    ...(state.knownAmendments ?? []).map((a) => a.celex),
+  ]);
 
-  let remoteAmendments = [];
+  // 1. Toutes les consolidations et les actes qui les composent
+  const rows = await sparql(CONSOLIDATIONS_QUERY);
+  if (rows.length === 0) {
+    throw new Error('Aucune version consolidée trouvée côté EUR-Lex.');
+  }
 
-  // 1. Essai via SPARQL CELLAR
-  try {
-    remoteAmendments = await querySparql();
-    console.log(`✅ SPARQL CELLAR : ${remoteAmendments.length} amendement(s) trouvé(s)`);
-  } catch (err) {
-    console.warn(`⚠️  SPARQL échoué (${err.message}), tentative fallback EUR-Lex...`);
-    try {
-      remoteAmendments = await queryEurlexFallback();
-      console.log(`✅ EUR-Lex fallback : ${remoteAmendments.length} entrée(s) trouvée(s)`);
-    } catch (err2) {
-      console.error(`❌ Les deux APIs ont échoué : ${err2.message}`);
-      console.log('ℹ️  Pas de mise à jour de l\'état — réessai à la prochaine exécution.');
-      process.exit(0);
+  const consolidations = new Map();
+  const constituentsByConsol = new Map();
+  const dateByCelex = new Map();
+  const titleByCelex = new Map();
+
+  for (const row of rows) {
+    if (!row.celex) continue;
+    consolidations.set(row.consolCelex, row.consolDate);
+    if (!constituentsByConsol.has(row.consolCelex)) {
+      constituentsByConsol.set(row.consolCelex, new Set());
+    }
+    constituentsByConsol.get(row.consolCelex).add(row.celex);
+    dateByCelex.set(row.celex, row.date);
+    if (row.title && !titleByCelex.has(row.celex)) {
+      titleByCelex.set(row.celex, row.title);
     }
   }
 
-  // 2. Filtrer les nouveaux (absents de knownAmendments)
-  const newAmendments = remoteAmendments.filter(
-    (a) => a.celex && !knownCelexSet.has(a.celex)
-  );
+  const latestEntry = [...consolidations.entries()].sort((a, b) => b[1].localeCompare(a[1]))[0];
+  if (!latestEntry) throw new Error('Aucune version consolidée trouvée côté EUR-Lex.');
+  const [latestCelex, latestDate] = latestEntry;
+  console.log(`✅ Dernière consolidation : ${latestCelex} (${latestDate})`);
 
-  // 3. Mettre à jour la date de dernière vérification
+  // 2. Actes composant la consolidation la plus récente
+  const constituents = [...(constituentsByConsol.get(latestCelex) ?? [])]
+    .map((celex) => ({
+      celex,
+      date: dateByCelex.get(celex) ?? '',
+      title: titleByCelex.get(celex) ?? '',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  console.log(`✅ ${constituents.length} acte(s) composant la consolidation.`);
+
+  // 3. Nouveaux actes parmi toutes les consolidations connues
+  const allAmendments = [...dateByCelex.entries()]
+    .filter(([celex]) => celex && celex !== BASE_CELEX && !isConsolidation(celex))
+    .map(([celex, date]) => ({
+      celex,
+      date,
+      title: titleByCelex.get(celex) ?? '',
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  console.log(`✅ ${allAmendments.length} acte(s) d'amendement/correctif identifié(s) dans l'historique.`);
+
+  const newAmendments = allAmendments.filter((a) => !knownCelex.has(a.celex));
+
+  const newConsolidation =
+    !state.latestConsolidationCelex ||
+    latestDate > (state.latestConsolidationDate ?? '') ||
+    latestCelex !== state.latestConsolidationCelex
+      ? { celex: latestCelex, date: latestDate }
+      : null;
+
+  if (newAmendments.length === 0 && !newConsolidation) {
+    console.log('✅ Aucun nouvel amendement ni consolidation — données à jour.');
+    rmSync(OUTPUT_FILE, { force: true });
+    writeStatus({
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      newAmendments: 0,
+      consolidation: { celex: latestCelex, date: latestDate },
+    });
+    return;
+  }
+
+  // 4. Mettre à jour l'état
   state.lastChecked = new Date().toISOString().split('T')[0];
-
-  if (newAmendments.length === 0) {
-    console.log('✅ Aucun nouvel amendement — données à jour.');
-    saveState(state);
-    // Supprimer l'éventuel fichier résidu d'une ancienne exécution
-    if (existsSync(OUTPUT_FILE)) {
-      writeFileSync(OUTPUT_FILE, '', 'utf-8');
-    }
-    process.exit(0);
+  if (newConsolidation) {
+    state.latestConsolidationDate = newConsolidation.date;
+    state.latestConsolidationCelex = newConsolidation.celex;
   }
 
-  // 4. Nouveaux amendements détectés
-  console.log(`🚨 ${newAmendments.length} nouvel(s) amendement(s) :`);
-  newAmendments.forEach((a) => console.log(`   - ${a.celex} (${a.date})`));
-
-  // 5. Écrire le fichier de sortie pour le workflow
-  const issueTitle = `🚨 Mise à jour réglementaire — ${newAmendments.length} nouvel(s) amendement(s) au Règlement (UE) 2023/915`;
-  const issueBody = buildIssueBody(newAmendments, state);
-
-  writeFileSync(
-    OUTPUT_FILE,
-    JSON.stringify({ title: issueTitle, body: issueBody, count: newAmendments.length }, null, 2),
-    'utf-8'
-  );
-
-  // 6. Sauvegarder l'état mis à jour (avec les nouveaux amendements)
   for (const a of newAmendments) {
-    state.knownAmendments.push({ celex: a.celex, date: a.date, subject: 'À documenter', applicableFrom: '' });
+    if (knownCelex.has(a.celex)) continue;
+    knownCelex.add(a.celex);
+    state.knownAmendments.push({
+      celex: a.celex,
+      date: a.date,
+      subject: a.title || 'À documenter',
+      applicableFrom: '',
+    });
   }
-  saveState(state);
 
-  console.log(`📝 update-found.json écrit — le workflow va créer une Issue GitHub.`);
-  process.exit(0);
+  saveState(state);
+  writeUpdates({ amendments: newAmendments, consolidation: newConsolidation });
+
+  console.log(`🚨 ${newAmendments.length} nouvel(x) actif(s) :`);
+  newAmendments.forEach((a) => console.log(`   - ${a.celex} (${a.date}) — ${a.title || ''}`));
+  if (newConsolidation) {
+    console.log(`   📄 Consolidation : ${newConsolidation.celex} (${newConsolidation.date})`);
+  }
+
+  writeStatus({
+    ok: true,
+    checkedAt: new Date().toISOString(),
+    newAmendments: newAmendments.length,
+    consolidation: newConsolidation ?? { celex: latestCelex, date: latestDate },
+  });
 }
 
-main().catch((err) => {
-  console.error('Erreur fatale :', err);
+try {
+  await main();
+} catch (err) {
+  console.error('❌ Échec de la vérification :', err.message);
+  writeStatus({
+    ok: false,
+    checkedAt: new Date().toISOString(),
+    error: err.message,
+  });
   process.exit(1);
-});
+}

@@ -6,9 +6,9 @@
     "date": "2023-04-25",
     "effectiveDate": "2023-05-15",
     "abrogates": "Règlement (CE) n° 1881/2006",
-    "lastUpdated": "2025-10-08",
-    "consolidatedVersion": "02023R0915-20251008",
-    "sourceUrl": "https://eur-lex.europa.eu/eli/reg/2023/915/2025-10-08/eng",
+    "lastUpdated": "2026-08-19",
+    "consolidatedVersion": "02023R0915-20260819",
+    "sourceUrl": "https://eur-lex.europa.eu/eli/reg/2023/915/2026-08-19/eng",
     "amendments": [
       {"celex": "32024R1003", "date": "2024-04-04", "subject": "3-MCPD en préparations pour nourrissons", "applicableFrom": "2025-01-01"},
       {"celex": "32024R1022", "date": "2024-04-08", "subject": "Déoxynivalénol (DON)", "applicableFrom": "2024-04-08"},
@@ -16,7 +16,23 @@
       {"celex": "32024R1756", "date": "2024-06-25", "subject": "Alcaloïdes d'ergot — procédures d'échantillonnage", "applicableFrom": "2024-07-01"},
       {"celex": "32024R1808", "date": "2024-07-01", "subject": "Alcaloïdes d'ergot — date d'application", "applicableFrom": "2024-07-01"},
       {"celex": "32024R1987", "date": "2024-07-30", "subject": "Nickel — nouveau contaminant section 3.6", "applicableFrom": "2025-07-01"},
-      {"celex": "32025R1891", "date": "2025-09-17", "subject": "Arsenic inorganique — poissons et fruits de mer", "applicableFrom": "2025-10-08"}
+      {"celex": "32025R1891", "date": "2025-09-17", "subject": "Arsenic inorganique — poissons et fruits de mer", "applicableFrom": "2025-10-08"},
+      {"celex": "32023R1510", "date": "2023-07-20", "subject": "Cadmium — noix de tigre et certaines champignons cultivés", "applicableFrom": ""},
+      {"celex": "32023R0915R(01)", "date": "2023-07-20", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32023R0915R(02)", "date": "2023-09-07", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32023R0915R(03)", "date": "2023-12-13", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32024R1002", "date": "2024-04-04", "subject": "Perchlorate — fèves avec pédoncule", "applicableFrom": ""},
+      {"celex": "32023R0915R(04)", "date": "2024-02-20", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32023R0915R(05)", "date": "2024-05-22", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32024R1683", "date": "2024-06-17", "subject": "Correction de la version lettone du Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32023R0915R(06)", "date": "2025-05-27", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32024R1987R(01)", "date": "2025-09-22", "subject": "Rectificatif au Règlement (UE) 2024/1987 (nickel)", "applicableFrom": ""},
+      {"celex": "32024R1987R(02)", "date": "2026-02-04", "subject": "Corrigendum au Règlement (UE) 2024/1987 (nickel)", "applicableFrom": ""},
+      {"celex": "32024R1756R(01)", "date": "2026-02-06", "subject": "Corrigendum au Règlement (UE) 2024/1756", "applicableFrom": ""},
+      {"celex": "32023R0915R(07)", "date": "2026-02-06", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""},
+      {"celex": "32025R1891R(01)", "date": "2026-02-19", "subject": "Corrigendum au Règlement (UE) 2025/1891 (arsenique)", "applicableFrom": ""},
+      {"celex": "32026R1825", "date": "2026-07-29", "subject": "3-MCPD, ses esters et les esters de glycidol — nouvelles limites", "applicableFrom": "2026-08-19"},
+      {"celex": "32023R0915R(08)", "date": "2026-09-07", "subject": "Corrigendum au Règlement (UE) 2023/915", "applicableFrom": ""}
     ]
   },
   "categories": [
@@ -551,11 +567,16 @@
           "name": "Somme du 3-MCPD et de ses esters d'acides gras",
           "nameEn": "Sum of 3-MCPD and its fatty acid esters",
           "limits": [
-            {"code": "5.3.1.1", "product": "Huiles et graisses de noix de coco, maíz, colza, tournesol, soja, palmiste et huiles d'olive", "limit": "1250 μg/kg", "notes": ""},
-            {"code": "5.3.1.2", "product": "Autres huiles végétales, huiles de poisson et autres organismes marins", "limit": "2500 μg/kg", "notes": ""},
-            {"code": "5.3.2", "product": "Huiles et graisses destinées à la production d'aliments pour bébé", "limit": "750 μg/kg", "notes": ""},
-            {"code": "5.3.3.1", "product": "Preparations pour nourrissons, preparations de suite - forme poudre", "limit": "125 μg/kg", "notes": ""},
-            {"code": "5.3.3.2", "product": "Preparations pour nourrissons, preparations de suite - état liquide", "limit": "15 μg/kg", "notes": ""}
+            {"code": "5.3.1.1", "product": "Huiles et graisses de noix de coco, maíz, colza, tournesol, soja, palmiste et huiles d'olive (y compris huile d'olive raffinée et vierge), et mélanges uniquement de ces huiles", "limit": "1250 μg/kg", "notes": "À l'exclusion des huiles d'olive vierges."},
+            {"code": "5.3.1.2", "product": "Autres huiles et graisses végétales, huiles de poisson et huiles d'autres organismes marins, et mélanges uniquement de ces huiles", "limit": "2500 μg/kg", "notes": "Inclut les huiles d'olive raffinées et les huiles d'olive de pomace."},
+            {"code": "5.3.1.3", "product": "Mélanges d'huiles et graisses issues des points 5.3.1.1 et 5.3.1.2", "limit": "-", "notes": "Les huiles et graisses utilisées doivent respecter la limite de leur catégorie. Si la composition quantitative est inconnue, la somme ne doit pas excéder 2 500 μg/kg."},
+            {"code": "5.3.2", "product": "Huiles et graisses destinées à la production d'aliments pour bébé et d'aliments céréaliers transformés pour nourrissons et jeunes enfants", "limit": "750 μg/kg", "notes": "500 μg/kg à compter du 1er janvier 2027. Pour un mélange, la limite s'applique au mélange."},
+            {"code": "5.3.3.1", "product": "Préparations pour nourrissons, préparations de suite, aliments à usage médical spécifique destinés aux nourrissons et jeunes enfants et préparations pour jeunes enfants – forme poudre", "limit": "80 μg/kg", "notes": "La limite s'applique au produit tel que mis sur le marché."},
+            {"code": "5.3.3.2", "product": "Préparations pour nourrissons, préparations de suite, aliments à usage médical spécifique destinés aux nourrissons et jeunes enfants et préparations pour jeunes enfants – état liquide", "limit": "12 μg/kg", "notes": "La limite s'applique au produit tel que mis sur le marché."},
+            {"code": "5.3.4", "product": "Aliments pour bébé ; aliments céréaliers transformés pour nourrissons et jeunes enfants", "limit": "50 μg/kg", "notes": "À compter du 1er janvier 2027."},
+            {"code": "5.3.5.1", "product": "Aliments composés contenant plus de 5 % de matière grasse (huiles/graisses 5.3.1.1 uniquement)", "limit": "1250 μg/kg matière grasse", "notes": "Sans produits 5.3.3/5.3.4 ni viandes pré-fritures/frites enrobées. Limite rapportée à la matière grasse."},
+            {"code": "5.3.5.2", "product": "Aliments composés contenant plus de 5 % de matière grasse (huiles/graisses 5.3.1.2 uniquement)", "limit": "2500 μg/kg matière grasse", "notes": "Sans produits 5.3.3/5.3.4 ni viandes pré-fritures/frites enrobées. Limite rapportée à la matière grasse."},
+            {"code": "5.3.5.3", "product": "Aliments composés contenant plus de 5 % de matière grasse (mélanges d'huiles/graisses 5.3.1.3)", "limit": "-", "notes": "Respecter la limite de la catégorie ; à composition inconnue, plafond de 2 500 μg/kg."}
           ]
         },
         {
@@ -563,10 +584,12 @@
           "name": "Esters d'acides gras de glycidol",
           "nameEn": "Glycidol fatty acid esters",
           "limits": [
-            {"code": "5.4.1", "product": "Huiles et graisses végétales, huiles de poisson", "limit": "1000 μg/kg", "notes": "Exprimés en glycidol."},
-            {"code": "5.4.2", "product": "Huiles et graisses destinées à la production d'aliments pour bébé", "limit": "500 μg/kg", "notes": "Exprimés en glycidol."},
-            {"code": "5.4.3.1", "product": "Preparations pour nourrissons, preparations de suite - forme poudre", "limit": "50 μg/kg", "notes": "Exprimés en glycidol."},
-            {"code": "5.4.3.2", "product": "Preparations pour nourrissons, preparations de suite - état liquide", "limit": "6,0 μg/kg", "notes": "Exprimés en glycidol."}
+            {"code": "5.4.1", "product": "Huiles et graisses végétales, huiles de poisson et huiles d'autres organismes marins, hors produits 5.4.2", "limit": "1000 μg/kg", "notes": "À l'exclusion des huiles d'olive vierges. Exprimés en glycidol."},
+            {"code": "5.4.2", "product": "Huiles et graisses destinées à la production d'aliments pour bébé et d'aliments céréaliers transformés pour nourrissons et jeunes enfants", "limit": "500 μg/kg", "notes": "250 μg/kg à compter du 1er janvier 2027. Exprimés en glycidol."},
+            {"code": "5.4.3.1", "product": "Préparations pour nourrissons, préparations de suite, aliments à usage médical spécifique destinés aux nourrissons et jeunes enfants et préparations pour jeunes enfants – forme poudre", "limit": "50 μg/kg", "notes": "Exprimés en glycidol."},
+            {"code": "5.4.3.2", "product": "Préparations pour nourrissons, préparations de suite, aliments à usage médical spécifique destinés aux nourrissons et jeunes enfants et préparations pour jeunes enfants – état liquide", "limit": "6,0 μg/kg", "notes": "Exprimés en glycidol."},
+            {"code": "5.4.4", "product": "Aliments pour bébé ; aliments céréaliers transformés pour nourrissons et jeunes enfants", "limit": "25 μg/kg", "notes": "À compter du 1er janvier 2027. Exprimés en glycidol."},
+            {"code": "5.4.5", "product": "Aliments composés contenant plus de 5 % de matière grasse (hors produits 5.4.3/5.4.4)", "limit": "1000 μg/kg matière grasse", "notes": "La limite se rapporte à la matière grasse. Exprimés en glycidol."}
           ]
         }
       ]

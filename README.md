@@ -93,13 +93,12 @@ eu-food-contaminant-limits-search/
 │       └── check-regulation-updates.yml  # Workflow de surveillance
 ├── src/
 │   ├── services/
-│   │   ├── contaminantService.ts         # Service de données
-│   │   └── eurlexService.ts               # Service EUR-Lex
+│   │   └── contaminantService.ts         # Données réglementaires (JSON)
 │   ├── App.tsx                            # Application principale
 │   ├── main.tsx                           # Point d'entrée
 │   └── index.css                          # Styles
 ├── scripts/
-│   └── check-regulation-update.js         # Script de vérification
+│   └── check-regulation-update.js         # Détection EUR-Lex (SPARQL)
 ├── reglement_2023_915_data.json            # Données réglementaires
 ├── regulation-state.json                  # État des amendements
 └── README.md                               # Ce fichier
@@ -117,10 +116,11 @@ Le workflow `.github/workflows/check-regulation-updates.yml` vérifie automatiqu
 - 👆 **Manuel** : Via le bouton "Run workflow" dans l'onglet Actions
 
 **Actions effectuées :**
-1. Interrogation de l'API EUR-Lex (SPARQL)
-2. Comparaison avec les amendements connus
-3. Création d'une Issue si nouvel amendement détecté
-4. Mise à jour automatique de `regulation-state.json`
+1. Interrogation de l'API RDF SPARQL de EUR-Lex (versions consolidées `02023R0915-*`)
+2. Récupération des actes composant la dernière consolidation (amendements, rectificatifs, corrigeants)
+3. Comparaison avec l'historique connu dans `regulation-state.json`
+4. En cas de nouveaux actes : mise à jour de `regulation-state.json`, génération de `update-found.json` et création d'une Issue
+5. En cas d'échec des requêtes : `update-status.json` et Issue d'alerte, avec un code de sortie non nul — le workflow ne conclut jamais à tort qu'il n'y a pas de mise à jour
 
 ### États des amendements
 
