@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/status-actif-success)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Règlement](https://img.shields.io/badge/R%C3%A8glement-UE%202023%2F915-orange)
 
@@ -16,8 +16,10 @@ Application de recherche des limites maximales de contaminants dans les denrées
 Cette application permet de :
 - 🔍 Rechercher des limites maximales par contaminant, produit ou catégorie
 - 📊 Visualiser les informations complètes (limites, notes, dates d'application)
-- 📥 Exporter les résultats en CSV ou Excel
+- 📥 Exporter les résultats en CSV ou Excel (sélection comprise)
 - 🔄 Se tenir à jour automatiquement grâce à la surveillance automatique des amendements
+- 🕐 Consulter l'indicateur de mise à jour (consolidation, amendements intégrés, dernière vérification)
+- 🌗 Basculer entre thème clair et sombre, en français ou en anglais
 
 ## 🏛️ Réglementation
 
@@ -39,6 +41,14 @@ Le Règlement (UE) 2023/915 concerne les teneurs maximales pour les contaminants
 - Recherche par nom de produit
 - Recherche par code réglementaire
 - Filtrage par catégorie
+- Deux modes : « Contient » et « Mots présents » (raccourci `Ctrl/⌘ + K`)
+
+### Interface
+- Design system moderne avec thème **clair / sombre** et animations douces
+- Résultats regroupés par sous-catégorie, repliés par défaut, dépliables
+- **Sélection de lignes** puis export du filtrage ou de la sélection
+- Bilingue **FR / EN**, modale d'aide et modale « Ce qui a changé »
+- Accessibilité : navigation clavier, focus visibles, `prefers-reduced-motion`, contrastes AA
 
 ### Export de données
 - Export au format **CSV**
@@ -92,11 +102,13 @@ eu-food-contaminant-limits-search/
 │   └── workflows/
 │       └── check-regulation-updates.yml  # Workflow de surveillance
 ├── src/
+│   ├── components/                          # Composants UI (Header, Toolbar, ResultsList…)
+│   ├── lib/                                 # i18n FR/EN, thème, types
 │   ├── services/
-│   │   └── contaminantService.ts         # Données réglementaires (JSON)
-│   ├── App.tsx                            # Application principale
-│   ├── main.tsx                           # Point d'entrée
-│   └── index.css                          # Styles
+│   │   └── contaminantService.ts            # Données réglementaires (JSON)
+│   ├── App.tsx                              # Application principale
+│   ├── main.tsx                             # Point d'entrée
+│   └── index.css                            # Design system (tokens, composants)
 ├── scripts/
 │   └── check-regulation-update.js         # Détection EUR-Lex (SPARQL)
 ├── reglement_2023_915_data.json            # Données réglementaires

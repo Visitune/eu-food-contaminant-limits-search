@@ -1,4 +1,5 @@
 import reglementData from '../../reglement_2023_915_data.json';
+import regulationState from '../../regulation-state.json';
 
 export interface ContaminantLimit {
   id: string;
@@ -124,6 +125,28 @@ export const getRegulationInfo = () => {
     effectiveDate: reglementData.regulation.effectiveDate,
     abrogates: reglementData.regulation.abrogates,
     lastUpdated: reglementData.regulation.lastUpdated,
+    consolidatedVersion: reglementData.regulation.consolidatedVersion,
+    amendmentCount: (reglementData.regulation.amendments ?? []).length,
     sourceUrl: reglementData.regulation.sourceUrl,
+  };
+};
+
+export interface UpdateState {
+  /** Date de la dernière exécution de la veille automatique (GitHub Actions). */
+  lastChecked: string;
+  /** Date de la dernière version consolidée intégrée aux données. */
+  consolidationDate: string;
+  /** CELEX de la dernière version consolidée (02023R0915-AAAAJJJJ). */
+  consolidationCelex: string;
+  /** Nombre d'actes amendements/corrigeants connus. */
+  amendmentCount: number;
+}
+
+export const getUpdateState = (): UpdateState => {
+  return {
+    lastChecked: regulationState.lastChecked ?? '',
+    consolidationDate: regulationState.latestConsolidationDate ?? '',
+    consolidationCelex: regulationState.latestConsolidationCelex ?? '',
+    amendmentCount: (regulationState.knownAmendments ?? []).length,
   };
 };
