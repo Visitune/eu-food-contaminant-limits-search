@@ -9,6 +9,8 @@ export interface Current {
   next?: { value: string; date: Date };
   /** Date depuis laquelle la teneur en vigueur s'applique. */
   since?: Date;
+  /** Teneur remplacée à cette date (absente : il n'y en avait pas). */
+  previous?: string;
 }
 
 /** `fr` : lignes françaises de la cellule (servent à lire la date) ; `shown` : lignes affichées. */
@@ -20,5 +22,5 @@ export function currentLimit(fr: string[], shown: string[], today: Date): Curren
   const own = shown[i].replace(/\s*(à partir du|as from|from)\s+\d.*$/i, '').trim();
   const value = own || shown[i - 1];
   const previous = shown.slice(0, own ? i : i - 1).join(' ') || null;
-  return today >= date ? { now: value, since: date } : { now: previous, next: { value, date } };
+  return today >= date ? { now: value, since: date, previous: previous ?? undefined } : { now: previous, next: { value, date } };
 }

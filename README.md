@@ -3,6 +3,7 @@
 Trouver, **pour un produit donné**, les teneurs maximales en contaminants qui le concernent.
 
 - **Par produit** : « datte » → frais, séché, sirop, avec une carte par contaminant.
+- **Changements à venir** : teneurs qui changent dans les 3 prochains mois, avec les produits concernés.
 - **Tout le règlement** : filtre par mots, par famille, sélection et export.
 - Valeur **en vigueur au jour de la consultation** ; les changements à venir sont signalés.
 - Export Excel / CSV, impression, FR / EN, thème clair / sombre, adresses partageables.

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Download, Info, Printer, RotateCcw, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Download, Info, Printer, RotateCcw, TriangleAlert } from 'lucide-react';
 import { EVERY_FOOD, type Food } from '../data/foods';
 import { BY_CODE, fold, fullProduct, groupOf, ROWS, type Row } from '../lib/data';
+import { changes } from '../lib/changes';
 import { exportRows } from '../lib/export';
 import type { Dict, Lang } from '../lib/i18n';
 import { LimitCard, type Picking } from './LimitCard';
@@ -68,6 +69,7 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
   const active = counts.some((c) => c.id === group) ? group : null;
   const inGroup = (r: Row) => !active || groupOf(r.code) === active;
   const card = { t, lang, onRemove };
+  const soon = new Set(changes([...rows, ...fromFresh], lang, new Date()).soon.map((c) => c.code)).size;
 
   return (
     <>
@@ -98,6 +100,12 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
         </div>
       )}
 
+      {soon > 0 && (
+        <p className="notice notice--warn">
+          <CalendarClock size={18} aria-hidden="true" /> <span>{t.productChanges(soon)}</span>
+          <a className="noprint" href="#/changements">{t.seeChanges}</a>
+        </p>
+      )}
       <p className="notice"><Info size={18} aria-hidden="true" /> <span>{t.aid} {t.removeHint}</span></p>
       {forms.map((f) => f.warn && <p key={f.name.fr} className="notice notice--warn"><TriangleAlert size={18} aria-hidden="true" /> <span>{f.warn[lang]}</span></p>)}
       {(art3 || (!single && (food.group === 'fruit' || food.group === 'veg') && food.forms.some((f) => f.processed))) && (
