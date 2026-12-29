@@ -44,6 +44,12 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Les étiquettes doivent exister avant la création d'une Issue.
+          if [ -f update-found.json ] || grep -q '"ok": false' update-status.json 2>/dev/null; then
+            gh label create "réglementation" --color 1d4ed8 --force
+            gh label create "mise-à-jour" --color d97706 --force
+          fi
+
           if [ -f update-found.json ] && [ -s update-found.json ]; then
             COUNT=$(node -e "const f=require('./update-found.json'); console.log(f.count)")
             ISSUE_TITLE=$(node -e "const f=require('./update-found.json'); console.log(f.title)")
@@ -74,7 +80,7 @@ jobs:
               echo "✅ Issue créée."
             fi
           elif [ -f update-status.json ]; then
-            if ! node -e "process.exit(require('./update-status.json').ok ? 1 : 0)"; then
+            if node -e "process.exit(require('./update-status.json').ok ? 1 : 0)"; then
               ISSUE_TITLE="⚠️ Échec de la vérification des mises à jour — Règlement (UE) 2023/915"
               printf '## Vérification échouée\n\nLe script n’a pas pu interroger EUR-Lex. Aucune mise à jour n’est confirmée, mais aucune n’est non plus détectée.\n\n```json\n%s\n```\n\nVérifier l’accessibilité de l’API SPARQL et relancer le workflow.\n' "$(cat update-status.json)" > /tmp/issue-body.md
 
