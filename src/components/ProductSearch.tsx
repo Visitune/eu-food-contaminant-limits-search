@@ -10,11 +10,16 @@ export const GROUP_ICONS: Record<string, LucideIcon> = {
   fish: Fish, drink: Wine, fat: Droplet, infant: Baby, other: Package,
 };
 
+/** Conservé tant que la page reste ouverte : l'écran est démonté quand on ouvre un produit. */
+const memory: { query: string; group: string | null } = { query: '', group: null };
+
 export function ProductSearch({ t, lang, onPick, onSearchAll }: {
   t: Dict; lang: Lang; onPick: (id: string) => void; onSearchAll: (q: string) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState<string | null>(null);
+  const [query, setQueryState] = useState(memory.query);
+  const [group, setGroupState] = useState<string | null>(memory.group);
+  const setQuery = (q: string) => { memory.query = q; setQueryState(q); };
+  const setGroup = (g: string | null) => { memory.group = g; setGroupState(g); };
   const matches = useMemo(() => findFoods(query), [query]);
   const shown = query ? matches : FOODS.filter((f) => f.group === group);
   const inText = useMemo(() => {

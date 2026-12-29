@@ -4,6 +4,7 @@ import { AllRules } from './components/AllRules';
 import { Changes, upcomingCount } from './components/Changes';
 import { Help } from './components/Help';
 import { ProductSearch } from './components/ProductSearch';
+import { FormChoice } from './components/FormChoice';
 import { ProductView } from './components/ProductView';
 import { FOODS } from './data/foods';
 import { CELEX, DATA_DATE, LAST_CHECKED, officialUrl, OUTDATED } from './lib/data';
@@ -19,7 +20,7 @@ const parseHash = () => {
   const [, view = '', a = '', b = ''] = window.location.hash.split('/');
   let arg = a;
   try { arg = decodeURIComponent(a); } catch { /* adresse mal encodée */ }
-  return { view, arg, form: Number(b) || 0 };
+  return { view, arg, form: b === '' ? null : Number(b) || 0 };
 };
 const go = (path: string) => { window.location.hash = path; };
 
@@ -80,8 +81,10 @@ export default function App() {
         ) : rules ? (
           <AllRules t={t} lang={lang} query={route.arg}
             onQuery={(q) => { history.replaceState(null, '', `#/reglement/${encodeURIComponent(q)}`); setRoute(parseHash()); }} />
+        ) : food && route.form === null && food.forms.length > 1 ? (
+          <FormChoice food={food} t={t} lang={lang} onForm={(i) => go(`/p/${food.id}/${i}`)} onBack={() => go('/')} />
         ) : food ? (
-          <ProductView key={food.id} food={food} formIndex={route.form} t={t} lang={lang}
+          <ProductView key={food.id} food={food} formIndex={route.form ?? 0} t={t} lang={lang}
             onForm={(i) => go(`/p/${food.id}/${i}`)} onBack={() => go('/')} />
         ) : (
           <ProductSearch t={t} lang={lang} onPick={(id) => go(`/p/${id}`)} onSearchAll={(q) => go(`/reglement/${encodeURIComponent(q)}`)} />
