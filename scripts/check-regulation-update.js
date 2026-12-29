@@ -118,7 +118,7 @@ function writeUpdates({ amendments, consolidation }) {
     '## Actions requises pour l\'administrateur',
     '',
     '1. **Consulter** chaque acte sur EUR-Lex (liens ci-dessus).',
-    '2. **Mettre à jour** `reglement_2023_915_data.json` : nouvelles limites, unités, dates d\'application et notes.',
+    '2. **Régénérer les données** : `npm run data` puis `npm test` (le test signale toute nouvelle ligne à rattacher dans `src/data/foods.ts`).',
     '3. **Mettre à jour** `regulation-state.json` : les nouveaux CELEX y sont déjà ajoutés par le script ; vérifiez la cohérence avec `latestConsolidationCelex`.',
     '4. **Reconstruire et déployer** l\'application pour que les nouvelles données soient servies.',
     '5. Si un acte est un simple corrigé, vérifier qu\'aucune limite n\'a changé avant de reconstruire.',
