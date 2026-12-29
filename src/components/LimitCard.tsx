@@ -60,12 +60,14 @@ function Entry({ row, t, lang, tags, onRemove }: { row: Row; t: Dict; lang: Lang
           {row.basis[lang].map((b) => <p key={b}>{b}</p>)}
         </details>
       )}
-      <button type="button" className="entry__remove" onClick={() => onRemove(row.code)} aria-label={`${t.remove} ${row.code}`} title={t.remove}>
-        <X size={16} />
-      </button>
-      <button type="button" className="entry__copy" onClick={() => void copy()} aria-label={t.copy} title={copied ? t.copied : t.copy}>
-        {copied ? <Check size={15} /> : <Copy size={15} />}
-      </button>
+      <div className="entry__actions">
+        <button type="button" onClick={() => void copy()}>
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} {copied ? t.copied : t.copy}
+        </button>
+        <button type="button" className="entry__remove" onClick={() => onRemove(row.code)} aria-label={`${t.remove} ${row.code}`}>
+          <X size={14} aria-hidden="true" /> {t.remove}
+        </button>
+      </div>
     </div>
   );
 }

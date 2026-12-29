@@ -26,7 +26,7 @@ export function ProductSearch({ t, lang, onPick, onSearchAll }: {
     <>
       <section className="hero">
         <h1>{t.heroTitle}</h1>
-        <p>{t.heroText}</p>
+        <p>{t.heroText} <a href="#/aide">{t.help}</a></p>
         <form
           className="bigsearch"
           role="search"

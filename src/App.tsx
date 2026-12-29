@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { AllRules } from './components/AllRules';
 import { Changes, upcomingCount } from './components/Changes';
+import { Help } from './components/Help';
 import { ProductSearch } from './components/ProductSearch';
 import { ProductView } from './components/ProductView';
 import { FOODS } from './data/foods';
@@ -46,6 +47,7 @@ export default function App() {
   const rules = route.view === 'reglement';
   const upcoming = route.view === 'changements';
   const count = upcomingCount();
+  const help = route.view === 'aide';
 
   return (
     <div className="app">
@@ -55,11 +57,12 @@ export default function App() {
           <span><strong>{t.title}</strong><small>{t.subtitle}</small></span>
         </a>
         <nav>
-          <a href="#/" aria-current={!rules && !upcoming ? 'page' : undefined}>{t.byProduct}</a>
+          <a href="#/" aria-current={!rules && !upcoming && !help ? 'page' : undefined}>{t.byProduct}</a>
           <a href="#/reglement" aria-current={rules ? 'page' : undefined}>{t.allRules}</a>
           <a href="#/changements" aria-current={upcoming ? 'page' : undefined}>
             {t.changesNav}{count > 0 && <span className="badge">{count}</span>}
           </a>
+          <a href="#/aide" aria-current={help ? 'page' : undefined}>{t.help}</a>
         </nav>
         <span className="spacer" />
         <button type="button" className="btn" onClick={() => setTheme((c) => toggleTheme(c))} aria-label={t.theme} title={t.theme}>
@@ -70,7 +73,9 @@ export default function App() {
 
       <main>
         {OUTDATED && <p className="notice notice--warn">{t.outdated}</p>}
-        {upcoming ? (
+        {help ? (
+          <Help lang={lang} />
+        ) : upcoming ? (
           <Changes t={t} lang={lang} />
         ) : rules ? (
           <AllRules t={t} lang={lang} query={route.arg}

@@ -6,6 +6,7 @@ import { changes } from '../lib/changes';
 import { exportRows } from '../lib/export';
 import type { Dict, Lang } from '../lib/i18n';
 import { LimitCard, type Picking } from './LimitCard';
+import { PrintReport } from './PrintReport';
 import { GROUP_ICONS } from './ProductSearch';
 
 const rowsOf = (codes: string[]) => codes.map((c) => BY_CODE.get(c)).filter((r): r is Row => !!r && r.values.length > 0);
@@ -31,7 +32,7 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
   food: Food; formIndex: number; t: Dict; lang: Lang; onForm: (i: number) => void; onBack: () => void;
 }) {
   const [group, setGroup] = useState<string | null>(null);
-  const [wideOn, setWideOn] = useState(true);
+  const [wideOn, setWideOn] = useState(false);
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const single = food.forms[formIndex - 1] ?? (food.forms.length === 1 ? food.forms[0] : undefined);
   const forms = single ? [single] : food.forms;
@@ -71,8 +72,19 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
   const card = { t, lang, onRemove };
   const soon = new Set(changes([...rows, ...fromFresh], lang, new Date()).soon.map((c) => c.code)).size;
 
+  const inOrder = (list: Row[]) => bySection(list).flatMap(([, r]) => r);
+  const report = [
+    { title: t.report.applicable, rows: inOrder(rows) },
+    { title: t.fromFresh, hint: t.fromFreshText, rows: inOrder(fromFresh) },
+    { title: t.everyFood, rows: inOrder(every) },
+    { title: t.report.family, hint: t.report.familyHint, rows: wideOn ? inOrder(wide) : [] },
+  ];
+
   return (
     <>
+      <PrintReport product={food.name[lang]} form={single ? single.name[lang] : food.forms.map((f) => f.name[lang]).join(', ')}
+        parts={report} removed={[...removed]} t={t} lang={lang} />
+      <div className="screen">
       <button type="button" className="linkbtn noprint" onClick={onBack}><ArrowLeft size={16} /> {t.back}</button>
 
       <section className="phead">
@@ -106,7 +118,7 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
           <a className="noprint" href="#/changements">{t.seeChanges}</a>
         </p>
       )}
-      <p className="notice"><Info size={18} aria-hidden="true" /> <span>{t.aid} {t.removeHint}</span></p>
+      <p className="notice"><Info size={18} aria-hidden="true" /> <span>{t.aid} <a className="noprint" href="#/aide">{t.howTo}</a></span></p>
       {forms.map((f) => f.warn && <p key={f.name.fr} className="notice notice--warn"><TriangleAlert size={18} aria-hidden="true" /> <span>{f.warn[lang]}</span></p>)}
       {(art3 || (!single && (food.group === 'fruit' || food.group === 'veg') && food.forms.some((f) => f.processed))) && (
         <p className="notice notice--warn"><TriangleAlert size={18} aria-hidden="true" /> <span>{t.processed}</span></p>
@@ -147,14 +159,15 @@ export function ProductView({ food, formIndex, t, lang, onForm, onBack }: {
 
       {wide.length > 0 && (
         <section className={wideOn ? 'wide' : 'wide noprint'}>
-          <h2>{t.wideTitle} ({wide.length})</h2>
-          <p className="notice notice--warn"><TriangleAlert size={18} aria-hidden="true" /> <span>{t.wideText}</span></p>
-          <label className="switch noprint">
-            <input type="checkbox" checked={wideOn} onChange={(e) => setWideOn(e.target.checked)} /> {t.wideToggle}
-          </label>
+          <h2>{t.wideTitle}</h2>
+          <p className="help__lead">{t.wideText}</p>
+          <button type="button" className="btn switch noprint" aria-expanded={wideOn} onClick={() => setWideOn(!wideOn)}>
+            {wideOn ? t.wideHide : t.wideShow(wide.length)}
+          </button>
           {wideOn && <Cards rows={wide.filter(inGroup)} {...card} />}
         </section>
       )}
+      </div>
     </>
   );
 }
