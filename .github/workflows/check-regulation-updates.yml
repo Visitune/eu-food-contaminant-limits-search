@@ -76,7 +76,7 @@ jobs:
           elif [ -f update-status.json ]; then
             if ! node -e "process.exit(require('./update-status.json').ok ? 1 : 0)"; then
               ISSUE_TITLE="⚠️ Échec de la vérification des mises à jour — Règlement (UE) 2023/915"
-              printf '## Vérification échouée\n\nLe script n\'a pas pu interroger EUR-Lex. Aucune mise à jour n\'est confirmée, mais aucune n\'est non plus détectée.\n\n```json\n%s\n```\n\nVérifier l\'accessibilité de l\'API SPARQL et relancer le workflow.\n' "$(cat update-status.json)" > /tmp/issue-body.md
+              printf '## Vérification échouée\n\nLe script n’a pas pu interroger EUR-Lex. Aucune mise à jour n’est confirmée, mais aucune n’est non plus détectée.\n\n```json\n%s\n```\n\nVérifier l’accessibilité de l’API SPARQL et relancer le workflow.\n' "$(cat update-status.json)" > /tmp/issue-body.md
 
               EXISTING=$(gh issue list --state open --search "Échec de la vérification in:title" --json number --jq 'length' 2>/dev/null || echo 0)
               if [ "$EXISTING" -eq "0" ]; then

@@ -9,3 +9,4 @@ coverage/
 
 update-found.json
 update-status.json
+*.tsbuildinfo
