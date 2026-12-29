@@ -38,7 +38,7 @@ function Timeline({ list, t, lang }: { list: Change[]; t: Dict; lang: Lang }) {
                     <p className="entry__product">{fullProduct(row, lang)}</p>
                     {foods.length > 0 && (
                       <p className="tags">
-                        {foods.slice(0, 8).map((f) => <a key={f.id} href={`#/p/${f.id}`}>{f.name[lang]}</a>)}
+                        {foods.slice(0, 8).map((f) => <a key={f.id} href={`#/p/${f.id}/0`}>{f.name[lang]}</a>)}
                         {foods.length > 8 && <span>+{foods.length - 8}</span>}
                       </p>
                     )}

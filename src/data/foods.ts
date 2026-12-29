@@ -222,12 +222,13 @@ const nuts: Food[] = [
 
 /* ---------- Céréales ---------- */
 const bakery = '1.2.11.1 1.2.11.2 1.2.11.3 1.4.7 1.5.4 1.9.4 1.9.5';
+const RAW_GRAIN = t('Grain brut, avant transformation', 'Unprocessed grain');
 const cereal = (id: string, name: Text, alias: string, raw: string, flour: string, extra: Form[] = []): Food => ({
   id, group: 'cereal', name, alias,
   forms: [
-    { name: t('Grain brut', 'Unprocessed grain'), codes: list(raw) },
-    { name: t('Grain, farine, son (consommateur)', 'Grain, flour, bran (consumer)'), processed: true, codes: list(flour) },
+    { name: t('Grain, farine, son vendus au consommateur', 'Grain, flour, bran sold to consumers'), processed: true, codes: list(flour) },
     ...extra,
+    { name: RAW_GRAIN, codes: list(raw) },
   ],
 });
 const cer = '1.1.12 1.2.10 3.1.11';
@@ -524,7 +525,7 @@ export const FOODS: Food[] = [
 ];
 
 // Code à espace (« 1.8.2.1 bis ») : ajouté hors de list().
-FOODS.find((f) => f.id === 'wheat')!.forms[1].codes.push('1.8.2.1 bis');
+FOODS.find((f) => f.id === 'wheat')!.forms[0].codes.push('1.8.2.1 bis');
 
 /* ====================================================================
    Élargissement : synonymes, entrées transversales, lignes « de la famille ».
@@ -616,7 +617,7 @@ const groupUmbrellas = GROUPS.filter((g) => g.id !== 'other').map((g) =>
 const flours = umbrella('all-flours', 'cereal', t('Farines, semoules et sons (toutes origines)', 'Flours, semolina and bran (all sources)'),
   'farine farines semoule son mouture fecule flour flours meal bran', /farine|mouture|semoule|\bsons?\b/,
   [
-    ...['wheat', 'durum', 'maize', 'rice', 'rye', 'oat', 'barley', 'pseudo'].map((id) => ({ food: byId(id), forms: byId(id).forms.slice(1) })),
+    ...['wheat', 'durum', 'maize', 'rice', 'rye', 'oat', 'barley', 'pseudo'].map((id) => ({ food: byId(id), forms: byId(id).forms.filter((x) => x.name !== RAW_GRAIN) })),
     { food: byId('turnip'), forms: byId('turnip').forms.slice(2) },
     { food: byId('pulses'), forms: byId('pulses').forms },
   ]);

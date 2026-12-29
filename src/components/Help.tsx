@@ -19,7 +19,7 @@ const content = (lang: Lang): { title: string; lead: string; blocks: Block[]; li
     blocks: [
       { title: 'Using it in 3 steps', items: [
         ['1. Choose your product', 'Type its name (date, flour, salmon…) or click a family.'],
-        ['2. Choose its form', '“All” shows every form together. Pick “Dried”, “Syrup”… to narrow down. The blue labels on each entry show which form it comes from.'],
+        ['2. Choose its form', 'The tool asks for the form: fresh, dried, syrup… If unsure, “show everything” gathers them, and blue labels show which form each entry comes from.'],
         ['3. Read the official wording', 'Under each figure, the number (e.g. 1.1.2) and the exact wording of the Regulation say what it covers and what it excludes.'],
       ] },
       { title: 'The buttons', items: [
@@ -53,7 +53,7 @@ const content = (lang: Lang): { title: string; lead: string; blocks: Block[]; li
     blocks: [
       { title: 'L’utiliser en 3 étapes', items: [
         ['1. Choisir le produit', 'Tapez son nom (datte, farine, saumon…) ou cliquez sur une famille.'],
-        ['2. Choisir sa forme', '« Tout » réunit toutes les formes. Choisissez « Séché », « Sirop »… pour réduire la liste. Les étiquettes bleues indiquent de quelle forme vient chaque ligne.'],
+        ['2. Choisir sa forme', 'L’outil demande la forme : frais, séché, sirop… Si vous hésitez, « Tout voir » les réunit et des étiquettes bleues indiquent de quelle forme vient chaque ligne.'],
         ['3. Lire le libellé officiel', 'Sous chaque chiffre, le numéro (ex. 1.1.2) et le texte exact du règlement disent ce qui est couvert et ce qui est exclu.'],
       ] },
       { title: 'À quoi servent les boutons ?', items: [
